@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Stockfish POC</title>
+</head>
+
+<body>
+    <h1>Stockfish WASM POC</h1>
+    <div id="output">Initializing...</div>
+    <script>
+        // POC: Load Stockfish from a CDN to avoid local file issues during spike
+        const STOCKFISH_URL = 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/1.0.0/stockfish.js';
+
+        const output = document.getElementById('output');
+        const script = document.createElement('script');
+        script.src = STOCKFISH_URL;
+        script.onload = () => {
+            output.innerText += '\nScript loaded. Starting Worker...';
+
+            // Stockfish.js works by either being a worker itself or providing a helper
+            // Simple usage with CDN usually requires fetching the blob or just using the global
+            // But typical usage: var search = new Worker('stockfish.js');
+            // Since we are loading it via script tag, it might expose `Stockfish` global or similar.
+            // Actually, the CDN version acts as a library often.
+
+            // Robust method: Create a worker from the same URL
+            try {
+                const worker = new Worker(STOCKFISH_URL);
+                worker.onmessage = (e) => {
+                    console.log('Worker Message:', e.data);
+                    output.innerText += '\n' + e.data;
+                };
+
+                worker.postMessage('uci');
+                setTimeout(() => {
+                    output.innerText += '\nSending: position startpos move e2e4';
+                    worker.postMessage('position startpos moves e2e4');
+                    output.innerText += '\nSending: go depth 5';
+                    worker.postMessage('go depth 5');
+                }, 1000);
+            } catch (e) {
+                output.innerText += '\nError: ' + e.message;
+            }
+        };
+        document.body.appendChild(script);
+    </script>
+</body>
+
+</html>
